@@ -7,6 +7,8 @@ asyncio.to_thread: бот не должен замирать на пару се�
 from __future__ import annotations
 
 import asyncio
+import csv
+import io
 from datetime import datetime
 from pathlib import Path
 
@@ -130,3 +132,37 @@ async def export_applications(export_dir: Path) -> Path:
     workbook = await asyncio.to_thread(_build_workbook, applications, summary)
     await asyncio.to_thread(workbook.save, path)
     return path
+
+def _build_csv(applications: list[Application]) -> str:
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, delimiter=";", lineterminator="\n")
+    writer.writerow(HEADERS)
+    for app in applications:
+        writer.writerow(
+            [
+                app.id,
+                app.created_at_local.strftime("%d.%m.%Y %H:%M"),
+                app.full_name,
+                app.phone,
+                (app.comment or "").replace("\n", " "),
+                STATUS_LABELS.get(app.status, app.status),
+                app.client_link,
+                app.user_id,
+            ]
+        )
+    return "\ufeff" + buffer.getvalue()
+
+
+async def export_applications_csv(export_dir: Path) -> Path:
+    """Собирает CSV с теми же колонками, что и Excel."""
+    applications = await all_for_export()
+    export_dir = Path(export_dir)
+    export_dir.mkdir(parents=True, exist_ok=True)
+
+    stamp = datetime.now().strftime("%Y-%m-%d_%H-%M")
+    path = export_dir / f"zayavki_{stamp}.csv"
+
+    content = await asyncio.to_thread(_build_csv, applications)
+    await asyncio.to_thread(path.write_text, content, "utf-8")
+    return path
+

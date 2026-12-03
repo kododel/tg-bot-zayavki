@@ -75,6 +75,7 @@ def admin_menu() -> InlineKeyboardMarkup:
             ],
             [InlineKeyboardButton(text="🗂 Все заявки", callback_data="admin:list:all:0")],
             [InlineKeyboardButton(text="📎 Выгрузить в Excel", callback_data="admin:export")],
+            [InlineKeyboardButton(text="📄 Выгрузить в CSV", callback_data="admin:export_csv")],
         ]
     )
 

@@ -14,7 +14,7 @@ from aiogram.types import CallbackQuery, FSInputFile, Message
 
 from bot import db
 from bot.config import Config
-from bot.export import export_applications
+from bot.export import export_applications, export_applications_csv
 from bot.keyboards import (
     PAGE_SIZE,
     admin_menu,
@@ -207,3 +207,27 @@ async def export_to_excel(callback: CallbackQuery, bot: Bot, config: Config) -> 
         document=FSInputFile(path, filename=path.name),
         caption=f"📎 Выгрузка заявок: {applications} шт.\nФайл: {path.name}",
     )
+
+@router.callback_query(F.data == "admin:export_csv")
+async def export_to_csv(callback: CallbackQuery, bot: Bot, config: Config) -> None:
+    await callback.answer("Собираю CSV…")
+    if not isinstance(callback.message, Message):
+        return
+
+    try:
+        path = await export_applications_csv(config.export_dir)
+    except Exception:  # noqa: BLE001
+        logger.exception("Не удалось собрать выгрузку в CSV")
+        await callback.message.answer(
+            "Не получилось собрать CSV. Подробности в логах бота.",
+            reply_markup=back_to_admin_menu(),
+        )
+        return
+
+    applications = await db.count_applications()
+    await bot.send_document(
+        chat_id=callback.from_user.id,
+        document=FSInputFile(path, filename=path.name),
+        caption=f"📄 Выгрузка заявок: {applications} шт.\nФайл: {path.name}",
+    )
+

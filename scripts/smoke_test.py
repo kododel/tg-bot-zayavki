@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from openpyxl import load_workbook  # noqa: E402
 
 from bot import db, validators  # noqa: E402
-from bot.export import export_applications  # noqa: E402
+from bot.export import export_applications, export_applications_csv  # noqa: E402
 from bot.keyboards import (  # noqa: E402
     admin_menu,
     application_card,
@@ -198,6 +198,16 @@ async def test_export(tmp: Path) -> None:
     check("в сводке всего 2", summary.cell(row=3, column=2).value == 2)
 
     workbook.close()
+
+    csv_path = await export_applications_csv(tmp / "exports")
+    check("CSV создан", csv_path.exists(), str(csv_path))
+    check("расширение .csv", csv_path.suffix == ".csv")
+    csv_text = csv_path.read_text(encoding="utf-8-sig")
+    csv_lines = csv_text.splitlines()
+    check("в CSV шапка и 2 заявки", len(csv_lines) == 3, str(len(csv_lines)))
+    check("в CSV есть имя клиента", "Иван Петров" in csv_text)
+    check("в CSV есть телефон", "+79991234567" in csv_text)
+    check("в CSV статус по-русски", "В работе" in csv_text)
 
 
 def test_keyboards() -> None:
